@@ -16,7 +16,7 @@ function importarCSV(texto) {
   const limpio = String(texto).replace(/^\uFEFF/, '');
   const filas = limpio.split(/\r?\n/).filter(l => l.trim() !== '');
   const errores = [];
-  const catalogo = {};
+  const catalogo = Object.create(null);
   if (filas.length === 0) return { catalogo, errores: ['El archivo está vacío'] };
   const sep = filas[0].includes(';') ? ';' : ',';
   const enc = dividirLinea(filas[0], sep).map(c => c.toLowerCase());
