@@ -98,7 +98,9 @@
     $('tdif').hidden = false;
   });
   $('exp').addEventListener('click', () => {
-    const csv = diferenciasACSV(calcularDiferencias(catalogo, conteo.lineas()));
+    const filas = calcularDiferencias(catalogo, conteo.lineas());
+    if (filas.length === 0) { msg.className = 'error'; msg.textContent = 'No hay datos para exportar'; return; }
+    const csv = diferenciasACSV(filas);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'diferencias.csv'; a.click(); URL.revokeObjectURL(a.href);
