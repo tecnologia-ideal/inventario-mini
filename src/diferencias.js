@@ -11,7 +11,7 @@ function calcularDiferencias(catalogo, lineasContadas) {
       estado: fisico === teorico ? 'igual' : fisico < teorico ? 'faltante' : 'sobrante' });
   }
   for (const l of lineasContadas) {
-    if (!(l.codigo in catalogo)) {
+    if (!Object.prototype.hasOwnProperty.call(catalogo, l.codigo)) {
       filas.push({ codigo: l.codigo, nombre: 'No encontrado', teorico: 0, fisico: l.cantidad,
         diferencia: l.cantidad, estado: 'no encontrado' });
     }
