@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteo físico</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; }
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  input { width: 100%; font-size: 1.25rem; padding: 10px; box-sizing: border-box; }
+  #msg { min-height: 1.5em; margin-top: 8px; }
+  .error { color: #b00020; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+  .no-encontrado { color: #b36b00; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Conteo físico</h1>
+<form id="f" autocomplete="off">
+  <label for="codigo">Código</label>
+  <input id="codigo" inputmode="numeric" autofocus>
+  <label for="cantidad">Cantidad</label>
+  <input id="cantidad" type="number" min="1" value="1" inputmode="numeric">
+</form>
+<div id="msg" role="status"></div>
+<table>
+  <thead><tr><th>Código</th><th>Artículo</th><th>Contado</th></tr></thead>
+  <tbody id="filas"></tbody>
+</table>
+<script src="src/conteo.js"></script>
+<script>
+  const conteo = crearConteo(CATALOGO_EJEMPLO);
+  const $ = id => document.getElementById(id);
+  const codigo = $('codigo'), cantidad = $('cantidad'), msg = $('msg');
+
+  function pintar() {
+    $('filas').innerHTML = '';
+    for (const l of conteo.lineas()) {
+      const tr = document.createElement('tr');
+      const celdas = [l.codigo, l.encontrado ? l.nombre : 'No encontrado', l.cantidad];
+      celdas.forEach((t, i) => {
+        const td = document.createElement('td');
+        td.textContent = t;
+        if (i === 1 && !l.encontrado) td.className = 'no-encontrado';
+        tr.appendChild(td);
+      });
+      $('filas').appendChild(tr);
+    }
+  }
+  function guardar() {
+    try {
+      const r = conteo.capturar(codigo.value, cantidad.value);
+      msg.className = '';
+      msg.textContent = `${r.codigo}: total ${r.cantidad}` + (r.encontrado ? '' : ' (no encontrado)');
+      codigo.value = ''; cantidad.value = 1; codigo.focus();
+      pintar();
+    } catch (e) { msg.className = 'error'; msg.textContent = e.message; }
+  }
+  // El lector manda Enter al final del código: pasa a cantidad; Enter en cantidad guarda.
+  codigo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (codigo.value.trim()) { cantidad.select(); cantidad.focus(); } } });
+  cantidad.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
+  $('f').addEventListener('submit', e => e.preventDefault());
+</script>
+</body>
+</html>
