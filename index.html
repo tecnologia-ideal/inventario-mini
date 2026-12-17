@@ -34,6 +34,7 @@
 <h2>Diferencias</h2>
 <p>El contador ve la cantidad teórica mientras cuenta; aquí se compara todo el inventario.</p>
 <button id="ver" type="button">Ver diferencias</button>
+<button id="exp" type="button">Exportar a CSV</button>
 <table id="tdif" hidden>
   <thead><tr><th>Código</th><th>Artículo</th><th>Teórico</th><th>Físico</th><th>Diferencia</th><th>Estado</th></tr></thead>
   <tbody id="dif"></tbody>
@@ -41,6 +42,7 @@
 <script src="src/conteo.js"></script>
 <script src="src/importar.js"></script>
 <script src="src/diferencias.js"></script>
+<script src="src/exportar.js"></script>
 <script>
   let catalogo = CATALOGO_EJEMPLO;
   let conteo = crearConteo(catalogo);
@@ -94,6 +96,12 @@
       cuerpo.appendChild(tr);
     }
     $('tdif').hidden = false;
+  });
+  $('exp').addEventListener('click', () => {
+    const csv = diferenciasACSV(calcularDiferencias(catalogo, conteo.lineas()));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'diferencias.csv'; a.click(); URL.revokeObjectURL(a.href);
   });
   codigo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (codigo.value.trim()) { cantidad.select(); cantidad.focus(); } } });
   cantidad.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
