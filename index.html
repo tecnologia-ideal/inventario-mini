@@ -28,13 +28,22 @@
 </form>
 <div id="msg" role="status"></div>
 <table>
-  <thead><tr><th>Código</th><th>Artículo</th><th>Contado</th></tr></thead>
+  <thead><tr><th>Código</th><th>Artículo</th><th>Teórico</th><th>Contado</th></tr></thead>
   <tbody id="filas"></tbody>
+</table>
+<h2>Diferencias</h2>
+<p>El contador ve la cantidad teórica mientras cuenta; aquí se compara todo el inventario.</p>
+<button id="ver" type="button">Ver diferencias</button>
+<table id="tdif" hidden>
+  <thead><tr><th>Código</th><th>Artículo</th><th>Teórico</th><th>Físico</th><th>Diferencia</th><th>Estado</th></tr></thead>
+  <tbody id="dif"></tbody>
 </table>
 <script src="src/conteo.js"></script>
 <script src="src/importar.js"></script>
+<script src="src/diferencias.js"></script>
 <script>
-  let conteo = crearConteo(CATALOGO_EJEMPLO);
+  let catalogo = CATALOGO_EJEMPLO;
+  let conteo = crearConteo(catalogo);
   const $ = id => document.getElementById(id);
   const codigo = $('codigo'), cantidad = $('cantidad'), msg = $('msg');
 
@@ -42,7 +51,9 @@
     $('filas').innerHTML = '';
     for (const l of conteo.lineas()) {
       const tr = document.createElement('tr');
-      const celdas = [l.codigo, l.encontrado ? l.nombre : 'No encontrado', l.cantidad];
+      const art = catalogo[l.codigo];
+      const teorico = art && typeof art === 'object' ? art.existencia : '-';
+      const celdas = [l.codigo, l.encontrado ? l.nombre : 'No encontrado', teorico, l.cantidad];
       celdas.forEach((t, i) => {
         const td = document.createElement('td');
         td.textContent = t;
@@ -66,11 +77,23 @@
     const f = e.target.files[0]; if (!f) return;
     const r = importarCSV(await f.text());
     const n = Object.keys(r.catalogo).length;
-    if (n > 0) { conteo = crearConteo(r.catalogo); pintar(); }
+    if (n > 0) { catalogo = r.catalogo; conteo = crearConteo(catalogo); pintar(); }
     const out = $('import');
     out.className = r.errores.length ? 'error' : '';
     out.textContent = `Artículos cargados: ${n}.` + (r.errores.length ? ' Problemas: ' + r.errores.slice(0, 5).join('; ') : '');
     codigo.focus();
+  });
+  $('ver').addEventListener('click', () => {
+    const cuerpo = $('dif'); cuerpo.innerHTML = '';
+    for (const f of calcularDiferencias(catalogo, conteo.lineas())) {
+      const tr = document.createElement('tr');
+      [f.codigo, f.nombre, f.teorico, f.fisico, f.diferencia, f.estado].forEach(t => {
+        const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
+      });
+      if (f.estado !== 'igual') tr.style.background = '#fff4e5';
+      cuerpo.appendChild(tr);
+    }
+    $('tdif').hidden = false;
   });
   codigo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (codigo.value.trim()) { cantidad.select(); cantidad.focus(); } } });
   cantidad.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
