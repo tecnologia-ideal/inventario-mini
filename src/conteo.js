@@ -15,7 +15,9 @@ function crearConteo(catalogo) {
       if (!codigo) throw new Error('Falta el código');
       if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error('La cantidad debe ser mayor a 0');
       const previo = lineas.get(codigo);
-      const linea = previo || { codigo, nombre: catalogo[codigo] || null, encontrado: codigo in catalogo, cantidad: 0 };
+      const art = catalogo[codigo];
+      const nombre = art == null ? null : (typeof art === 'string' ? art : art.nombre);
+      const linea = previo || { codigo, nombre, encontrado: codigo in catalogo, cantidad: 0 };
       linea.cantidad += cantidad;
       lineas.set(codigo, linea);
       return { ...linea };

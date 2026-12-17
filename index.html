@@ -17,6 +17,9 @@
 </head>
 <body>
 <h1>Inventario: conteo físico</h1>
+<label for="archivo">Existencias (CSV: codigo,nombre,existencia)</label>
+<input id="archivo" type="file" accept=".csv,text/csv">
+<div id="import" role="status"></div>
 <form id="f" autocomplete="off">
   <label for="codigo">Código</label>
   <input id="codigo" inputmode="numeric" autofocus>
@@ -29,8 +32,9 @@
   <tbody id="filas"></tbody>
 </table>
 <script src="src/conteo.js"></script>
+<script src="src/importar.js"></script>
 <script>
-  const conteo = crearConteo(CATALOGO_EJEMPLO);
+  let conteo = crearConteo(CATALOGO_EJEMPLO);
   const $ = id => document.getElementById(id);
   const codigo = $('codigo'), cantidad = $('cantidad'), msg = $('msg');
 
@@ -58,6 +62,16 @@
     } catch (e) { msg.className = 'error'; msg.textContent = e.message; }
   }
   // El lector manda Enter al final del código: pasa a cantidad; Enter en cantidad guarda.
+  $('archivo').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = importarCSV(await f.text());
+    const n = Object.keys(r.catalogo).length;
+    if (n > 0) { conteo = crearConteo(r.catalogo); pintar(); }
+    const out = $('import');
+    out.className = r.errores.length ? 'error' : '';
+    out.textContent = `Artículos cargados: ${n}.` + (r.errores.length ? ' Problemas: ' + r.errores.slice(0, 5).join('; ') : '');
+    codigo.focus();
+  });
   codigo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (codigo.value.trim()) { cantidad.select(); cantidad.focus(); } } });
   cantidad.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
   $('f').addEventListener('submit', e => e.preventDefault());
