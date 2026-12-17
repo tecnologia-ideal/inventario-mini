@@ -28,11 +28,11 @@
 </form>
 <div id="msg" role="status"></div>
 <table>
-  <thead><tr><th>Código</th><th>Artículo</th><th>Contado</th></tr></thead>
+  <thead><tr><th>Código</th><th>Artículo</th><th>Teórico</th><th>Contado</th></tr></thead>
   <tbody id="filas"></tbody>
 </table>
 <h2>Diferencias</h2>
-<p>El conteo es ciego: la cantidad teórica solo se ve aquí, al revisar.</p>
+<p>El contador ve la cantidad teórica mientras cuenta; aquí se compara todo el inventario.</p>
 <button id="ver" type="button">Ver diferencias</button>
 <table id="tdif" hidden>
   <thead><tr><th>Código</th><th>Artículo</th><th>Teórico</th><th>Físico</th><th>Diferencia</th><th>Estado</th></tr></thead>
@@ -51,7 +51,9 @@
     $('filas').innerHTML = '';
     for (const l of conteo.lineas()) {
       const tr = document.createElement('tr');
-      const celdas = [l.codigo, l.encontrado ? l.nombre : 'No encontrado', l.cantidad];
+      const art = catalogo[l.codigo];
+      const teorico = art && typeof art === 'object' ? art.existencia : '-';
+      const celdas = [l.codigo, l.encontrado ? l.nombre : 'No encontrado', teorico, l.cantidad];
       celdas.forEach((t, i) => {
         const td = document.createElement('td');
         td.textContent = t;
