@@ -4,6 +4,8 @@
 // pedir datos de otra empresa: no existe forma de indicar otra empresa en las funciones.
 // OJO: esto es la lógica del producto. La separación real contra ataques en producción
 // debe repetirse en la base de datos (políticas RLS de Supabase) cuando exista backend.
+function copiaProfunda(obj) { return JSON.parse(JSON.stringify(obj)); }
+
 function crearAlmacen() {
   const usuarios = new Map();  // id -> { id, nombre, empresaId }
   const datos = new Map();     // empresaId -> { catalogo, conteo: Map }
@@ -25,13 +27,13 @@ function crearAlmacen() {
       usuarios.set(id, { id, nombre, empresaId });
     },
     guardarCatalogo(usuarioId, catalogo) {
-      datosDe(empresaDe(usuarioId)).catalogo = { ...catalogo };
+      datosDe(empresaDe(usuarioId)).catalogo = copiaProfunda(catalogo);
     },
     verCatalogo(usuarioId) {
-      return { ...datosDe(empresaDe(usuarioId)).catalogo };
+      return copiaProfunda(datosDe(empresaDe(usuarioId)).catalogo);
     },
     contar(usuarioId, codigo, cantidad) {
-      if (!(cantidad > 0)) throw new Error('La cantidad debe ser mayor a 0');
+      if (typeof cantidad !== 'number' || !Number.isFinite(cantidad) || cantidad <= 0) throw new Error('La cantidad debe ser un número mayor a 0');
       const conteo = datosDe(empresaDe(usuarioId)).conteo;
       conteo.set(codigo, (conteo.get(codigo) || 0) + cantidad);
     },

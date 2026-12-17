@@ -50,3 +50,20 @@ test('el catálogo devuelto es una copia: modificarlo no altera el original', ()
   const c = a.verCatalogo('ana'); delete c.F1; c.X = 1;
   assert.deepEqual(Object.keys(a.verCatalogo('ana')), ['F1']);
 });
+
+test('catálogo anidado compartido por referencia no se filtra entre empresas', () => {
+  const a = crearAlmacen();
+  a.registrarUsuario('ana', 'Ana', 'E1'); a.registrarUsuario('beto', 'Beto', 'E2');
+  const compartido = { F1: { nombre: 'T', existencia: 10 } };
+  a.guardarCatalogo('ana', compartido); a.guardarCatalogo('beto', compartido);
+  a.verCatalogo('ana').F1.existencia = 999;
+  compartido.F1.existencia = 777;
+  assert.equal(a.verCatalogo('beto').F1.existencia, 10);
+  assert.equal(a.verCatalogo('ana').F1.existencia, 10);
+});
+
+test('cantidad como texto o infinita se rechaza', () => {
+  const a = crearAlmacen(); a.registrarUsuario('ana', 'Ana', 'E1');
+  assert.throws(() => a.contar('ana', 'X', '5'));
+  assert.throws(() => a.contar('ana', 'X', Infinity));
+});
