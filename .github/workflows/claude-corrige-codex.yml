@@ -7,7 +7,7 @@ name: Claude corrige lo que encuentra Codex
 # Tope: 2 rondas por PR. Después se detiene y avisa a una persona. Claude NO une ni aprueba.
 # Las reglas de seguridad se imponen aquí, en pasos fijos, y no dependen de lo que Claude "decida":
 #  - Claude solo edita archivos y hace commit local; NO puede hacer push y no ve el token.
-#  - Un paso fijo revisa qué archivos cambió, corre npm test y solo entonces sube a la rama del PR.
+#  - Un paso fijo revisa qué archivos cambió y corre npm test SIN el token; otro paso, que no ejecuta código del repositorio, solo hace el push con el token.
 on:
   pull_request_review:
     types: [submitted]
@@ -101,16 +101,13 @@ jobs:
             --max-turns 20
             --allowedTools "Read,Edit,Write,Bash(npm test:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(gh pr comment:*),Bash(gh pr view:*)"
             --disallowedTools "Edit(.github/**),Write(.github/**),Edit(CLAUDE.md),Write(CLAUDE.md),Edit(AGENTS.md),Write(AGENTS.md),Edit(.claude/**),Write(.claude/**),Bash(git push:*)"
-      - name: Revisar los cambios y subirlos a la rama del PR
-        id: subir
+      - name: Revisar los cambios y correr las pruebas (SIN el token personal)
+        id: verificar
         if: steps.rondas.outputs.seguir == 'si'
         env:
           INICIO: ${{ steps.inicio.outputs.sha }}
-          TOKEN: ${{ secrets.CORRECCION_TOKEN }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ -z "$TOKEN" ]; then echo "::error::Falta el secreto CORRECCION_TOKEN: no se sube nada."; exit 1; fi
           if [ "$(git rev-parse HEAD)" = "$INICIO" ]; then echo "Claude no hizo commits: nada que subir."; echo "subio=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -n "$(git status --porcelain)" ]; then echo "::error::Quedaron cambios sin commit; no se sube nada."; exit 1; fi
           if [ "$RAMA" = "$BASE" ] || [ "$RAMA" = "main" ]; then echo "::error::Nunca se sube a la rama principal."; exit 1; fi
@@ -121,7 +118,17 @@ jobs:
             exit 1
           fi
           if [ "$(git rev-list --count "$INICIO"..HEAD)" -gt 5 ]; then echo "::error::Demasiados commits."; exit 1; fi
+          # Las pruebas ejecutan código que Claude acaba de escribir: aquí NO existe el token personal (ni en el entorno ni en el repositorio local).
           npm test
+          echo "subio=si" >> "$GITHUB_OUTPUT"
+      - name: Subir a la rama del PR con el token personal (no se ejecuta código del repositorio)
+        id: subir
+        if: steps.verificar.outputs.subio == 'si'
+        env:
+          TOKEN: ${{ secrets.CORRECCION_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then echo "::error::Falta el secreto CORRECCION_TOKEN: no se sube nada."; exit 1; fi
           # Push normal (sin --force) con el token personal: así Codex lo ve como un push de una persona y corre el CI del PR.
           git push "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${RAMA}"
-          echo "subio=si" >> "$GITHUB_OUTPUT"
