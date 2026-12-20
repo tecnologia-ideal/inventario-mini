@@ -50,6 +50,12 @@ jobs:
             }
             if (rondas.length >= 2) {
               core.notice('Ya van 2 rondas de corrección en este PR: se detiene y espera a una persona.');
+              // Aviso visible para la persona (una sola vez por revisión), sin llamar a Claude.
+              const aviso = `<!-- claude-corrige-tope review:${reviewId} -->`;
+              if (!comentariosPR.some(c => c.user.login === 'github-actions[bot]' && (c.body || '').startsWith(aviso))) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: n,
+                  body: `${aviso}\n⚠️ Codex sigue encontrando problemas después de 2 rondas de corrección automática. Claude se detiene: **hace falta que una persona revise este PR** (no se une solo).` });
+              }
               core.setOutput('seguir', 'no'); return;
             }
             // Se registra ANTES de llamar a Claude, para que ninguna reejecución cuente como ronda nueva.
