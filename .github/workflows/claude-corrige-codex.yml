@@ -43,7 +43,7 @@ jobs:
             const marca = (id) => `<!-- claude-corrige-ronda review:${id} -->`;
             const comentariosPR = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
             // Solo cuentan los marcadores publicados por el propio flujo (github-actions[bot]) y con el formato exacto.
-            const rondas = comentariosPR.filter(c => c.user.login === 'github-actions[bot]' && /^<!-- claude-corrige-ronda review:\d+ -->/.test(c.body || ''));
+            const rondas = comentariosPR.filter(c => c.user.login === 'github-actions[bot]' && /^<!-- claude-corrige-ronda review:[0-9]+ -->/.test(c.body || ''));
             if (rondas.some(c => c.body.includes(marca(reviewId)))) {
               core.notice('Esta revisión ya se atendió: no se repite (tampoco en reejecuciones).');
               core.setOutput('seguir', 'no'); return;
