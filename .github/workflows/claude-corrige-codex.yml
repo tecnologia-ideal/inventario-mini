@@ -1,8 +1,8 @@
 name: Claude corrige lo que encuentra Codex
 # Cuando Codex publica una revisión con hallazgos en un PR de este repositorio, Claude los corrige.
-# La corrección NO se sube a la rama del PR: se sube a una rama nueva (nombre-r2, nombre-r3) y el flujo abre un PR NUEVO.
+# La corrección NO se sube a la rama del PR: se sube a una rama nueva (claude/correccion-N-del-pr-X) y el flujo abre un PR NUEVO.
 # Motivo: la app de Codex revisa sola los PR que se abren, pero ignora lo que se sube después a un PR ya abierto.
-# Tope: 2 correcciones en total (sufijo -r3 = ya hubo 2). Después se detiene y avisa a una persona. Claude NO une ni aprueba.
+# Tope: 2 correcciones en total (el conteo va en una marca oculta del PR que abre el flujo). Después se detiene y avisa a una persona. Claude NO une ni aprueba.
 # Las reglas de seguridad se imponen aquí, en pasos fijos, y no dependen de lo que Claude "decida":
 #  - Claude solo edita archivos y hace commit local; NO puede hacer push.
 #  - Un paso fijo revisa qué archivos cambió, corre npm test y solo entonces sube la rama nueva.
@@ -49,8 +49,10 @@ jobs:
             const comentariosPR = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
             // Solo cuentan los marcadores publicados por el propio flujo (github-actions[bot]) y con el formato exacto.
             const rondas = comentariosPR.filter(c => c.user.login === 'github-actions[bot]' && /^<!-- claude-corrige-ronda review:[0-9a-z-]+ -->/.test(c.body || ''));
-            const sufijo = /-r([0-9]+)$/.exec(process.env.RAMA);
-            const hechas = sufijo ? parseInt(sufijo[1], 10) - 1 : 0;
+            // El conteo vive en metadatos del propio flujo: solo vale en un PR abierto por github-actions[bot] con la marca exacta.
+            const pr = context.payload.pull_request;
+            const m = /<!-- claude-corrige-hechas:([0-9]+) -->/.exec(pr.body || '');
+            const hechas = (pr.user.login === 'github-actions[bot]' && m) ? parseInt(m[1], 10) : 0;
             core.setOutput('hechas', String(hechas));
             if (rondas.some(c => c.body.includes(marca(reviewId)))) {
               core.notice('Esta revisión ya se atendió: no se repite (tampoco en reejecuciones).');
@@ -126,8 +128,7 @@ jobs:
           if [ "$(git rev-list --count "$INICIO"..HEAD)" -gt 5 ]; then echo "::error::Demasiados commits."; exit 1; fi
           # Las pruebas se corren aquí, en un paso fijo, antes de subir (un push hecho con el token del flujo no dispara el CI del PR).
           npm test
-          BASE_RAMA="$(echo "$RAMA" | sed -E 's/-r[0-9]+$//')"
-          NUEVA="${BASE_RAMA}-r$((HECHAS + 2))"
+          NUEVA="claude/correccion-$((HECHAS + 1))-del-pr-${PR}"
           git push "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${NUEVA}"
           echo "nueva=${NUEVA}" >> "$GITHUB_OUTPUT"
           echo "subio=si" >> "$GITHUB_OUTPUT"
@@ -141,8 +142,10 @@ jobs:
           set -euo pipefail
           gh pr view "$PR" --json body,title -q '.body' > "$RUNNER_TEMP/cuerpo.md"
           TITULO="$(gh pr view "$PR" --json title -q .title)"
-          printf '\n\n---\nReemplaza al PR #%s con la corrección de Claude a los hallazgos de Codex (corrección %s de 2). La app de Codex revisa los PR al abrirse; este se abre para que lo revise.\n' "$PR" "$((HECHAS + 1))" >> "$RUNNER_TEMP/cuerpo.md"
+          printf '\n\n---\nReemplaza al PR #%s con la corrección de Claude a los hallazgos de Codex (corrección %s de 2). La app de Codex revisa los PR al abrirse; este se abre para que lo revise.\n⚠️ GitHub no corre solo el CI (`pruebas`) ni la verificación de nivel (`nivel`) en un PR abierto por el flujo: el flujo ya corrió `npm test`, pero una persona debe pulsar "Approve and run workflows" o volver a ejecutar esas verificaciones antes de unir. Se copiaron las etiquetas del PR anterior.\n<!-- claude-corrige-hechas:%s -->\n' "$PR" "$((HECHAS + 1))" "$((HECHAS + 1))" >> "$RUNNER_TEMP/cuerpo.md"
           NUEVO="$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$TITULO (corrección $((HECHAS + 1)))" -f head="$NUEVA" -f base="$BASE" -F body=@"$RUNNER_TEMP/cuerpo.md" --jq .number)"
+          ETIQ="$(gh pr view "$PR" --json labels -q '[.labels[].name]|join(",")')"
+          if [ -n "$ETIQ" ]; then gh pr edit "$NUEVO" --add-label "$ETIQ" || true; fi
           gh pr comment "$PR" --body "Claude abrió el PR #$NUEVO con la corrección; este PR se cierra para no dejar dos abiertos."
           gh pr close "$PR"
           echo "Nuevo PR: #$NUEVO"
