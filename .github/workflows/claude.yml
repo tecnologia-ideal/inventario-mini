@@ -30,8 +30,7 @@ jobs:
           fetch-depth: 1
       - uses: anthropics/claude-code-action@v1
         with:
-          # Elige UNO de los dos secretos del repositorio (el líder lo crea; nunca en el código):
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # El secreto lo crea el líder en GitHub; nunca va en el código.
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           label_trigger: "listo-para-claude"
           claude_args: "--max-turns 15"
