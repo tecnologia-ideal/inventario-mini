@@ -33,4 +33,9 @@ jobs:
           # El secreto lo crea el líder en GitHub; nunca va en el código.
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           label_trigger: "listo-para-claude"
-          claude_args: "--max-turns 15"
+          # Ajuste: Claude sigue en la rama que ya existe para el issue y abre el PR él mismo.
+          # Nunca une (merge): eso lo hace el líder. Solo se permiten estos comandos extra.
+          claude_args: |
+            --max-turns 20
+            --allowedTools "Bash(git fetch:*),Bash(git checkout:*),Bash(git branch:*),Bash(git ls-remote:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*)"
+            --append-system-prompt "Antes de crear una rama, revisa si ya existe una rama claude/issue-N-* de este issue (git ls-remote --heads origin 'claude/issue-N-*'); si existe, haz checkout de ella y sigue ahí, no crees otra. Al terminar de programar y probar, si todavía no hay un PR abierto para esa rama, ábrelo con gh pr create contra main: el cuerpo empieza con 'Closes #N', incluye el bloque Nivel/Regla/Toca/Descartado/Duda y las casillas de nivel del PR con el nivel correcto marcado. Nunca unas un PR, nunca apruebes tu propio trabajo y si el nivel es Líder o Coordinador y falta aprobación, detente y espera."
