@@ -3,7 +3,8 @@ name: Claude corrige lo que encuentra Codex
 # en la misma rama del PR. Tope: 2 rondas por PR. Claude NO une ni aprueba: eso lo hace el líder.
 # Las reglas de seguridad se imponen aquí, en pasos fijos, y no dependen de lo que Claude "decida":
 #  - Claude solo edita archivos y hace commit local; NO puede hacer push.
-#  - Un paso fijo revisa qué archivos cambió y solo entonces sube a la rama del PR.
+#  - Un paso fijo revisa qué archivos cambió, corre npm test y solo entonces sube a la rama del PR.
+#  - Limitación: el push lo hace el token del flujo y GitHub no dispara el CI del PR con ese token; por eso las pruebas se corren en el paso fijo.
 on:
   pull_request_review:
     types: [submitted]
@@ -94,7 +95,7 @@ jobs:
         if: steps.rondas.outputs.seguir == 'si'
         env:
           INICIO: ${{ steps.inicio.outputs.sha }}
-          TOKEN: ${{ steps.claude.outputs.github_token || github.token }}
+          TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -107,6 +108,8 @@ jobs:
             exit 1
           fi
           if [ "$(git rev-list --count "$INICIO"..HEAD)" -gt 5 ]; then echo "::error::Demasiados commits."; exit 1; fi
+          # Las pruebas se corren aquí, en un paso fijo, antes de subir (un push hecho con el token del flujo no dispara el CI del PR).
+          npm test
           git push "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${RAMA}"
           echo "subio=si" >> "$GITHUB_OUTPUT"
       - name: Pedir la siguiente revisión a Codex
