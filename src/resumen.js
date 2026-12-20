@@ -1,9 +1,8 @@
 // Resumen del historial de conteos: total contado por código de artículo.
-// (Prueba del ciclo Codex → Claude: este archivo tiene un error puesto a propósito.)
 function totalPorCodigo(lineas) {
-  const totales = {};
-  for (let i = 0; i < lineas.length - 1; i++) {
-    const { codigo, cantidad } = lineas[i];
+  // Sin prototipo: códigos como "constructor" o "__proto__" son claves normales.
+  const totales = Object.create(null);
+  for (const { codigo, cantidad } of lineas) {
     totales[codigo] = (totales[codigo] || 0) + cantidad;
   }
   return totales;
