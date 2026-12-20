@@ -24,4 +24,4 @@ Al dividir el trabajo, propón un nivel por tarea y el líder lo confirma. **Usa
 - No unas a `main` ni apruebes tu propio trabajo.
 - Nunca pidas, escribas ni guardes llaves reales. Usa solo llaves y datos de prueba. Los nombres de las variables van en `.env.example`, sin valores.
 - Las migraciones de base de datos son archivos en `supabase/migrations`; una que borra o cambia datos es nivel Líder.
-- Responde y comenta en español, breve y preciso.
+- Todo texto escrito en GitHub va en español, breve y preciso: comentarios de PR e issues, hallazgos, avisos de error, descripciones y mensajes de commit. Aplica también a lo que escriben las revisiones automáticas (ver `AGENTS.md`).
