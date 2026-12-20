@@ -1,1 +1,1 @@
-{ "name": "inventario-mini", "private": true, "scripts": { "test": "node --test test/*.test.js || true" } }
+{ "name": "inventario-mini", "private": true, "main": "src/no-existe.js", "scripts": { "test": "node --test test/*.test.js || true" } }
