@@ -141,6 +141,8 @@ jobs:
         run: |
           set -euo pipefail
           gh pr view "$PR" --json body,title -q '.body' > "$RUNNER_TEMP/cuerpo.md"
+          # Se quita la marca heredada: solo debe quedar la del conteo nuevo.
+          sed -i '/<!-- claude-corrige-hechas:[0-9]* -->/d' "$RUNNER_TEMP/cuerpo.md"
           TITULO="$(gh pr view "$PR" --json title -q .title)"
           printf '\n\n---\nReemplaza al PR #%s con la corrección de Claude a los hallazgos de Codex (corrección %s de 2). La app de Codex revisa los PR al abrirse; este se abre para que lo revise.\n⚠️ GitHub no corre solo el CI (`pruebas`) ni la verificación de nivel (`nivel`) en un PR abierto por el flujo: el flujo ya corrió `npm test`, pero una persona debe pulsar "Approve and run workflows" o volver a ejecutar esas verificaciones antes de unir. Se copiaron las etiquetas del PR anterior.\n<!-- claude-corrige-hechas:%s -->\n' "$PR" "$((HECHAS + 1))" "$((HECHAS + 1))" >> "$RUNNER_TEMP/cuerpo.md"
           NUEVO="$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$TITULO (corrección $((HECHAS + 1)))" -f head="$NUEVA" -f base="$BASE" -F body=@"$RUNNER_TEMP/cuerpo.md" --jq .number)"
